@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RunTrack — Plano 8 Semanas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ng: #39ff6a;
+    --nb: #00d4ff;
+    --np: #cc44ff;
+    --dark: #080d08;
+    --card: #0f160f;
+    --card2: #0c1820;
+    --border: #1a2e1a;
+    --border2: #0a2535;
+    --text: #ddeedd;
+    --muted: #6a8a6a;
+    --font-mono: 'Space Mono', monospace;
+    --font-sans: 'DM Sans', sans-serif;
+  }
+
+  html { background: var(--dark); color: var(--text); font-family: var(--font-sans); font-size: 14px; min-height: 100%; }
+  body { max-width: 680px; margin: 0 auto; padding: 0 16px 4rem; background: var(--dark); }
+
+  /* Header */
+  .header { display: flex; align-items: center; gap: 12px; padding: 24px 0 20px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .logo-icon { width: 32px; height: 32px; }
+  .logo-text { font-family: var(--font-mono); font-size: 18px; color: var(--ng); letter-spacing: -0.02em; }
+  .header-sub { font-size: 12px; color: var(--muted); margin-left: auto; font-family: var(--font-mono); }
+
+  /* Tabs */
+  .tab-bar { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 18px; cursor: pointer; border: none; background: none; color: var(--muted); font-size: 13px; font-weight: 500; font-family: var(--font-sans); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--ng); border-bottom-color: var(--ng); }
+
+  /* Section label */
+  .section-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+
+  /* Week nav */
+  .week-nav-row { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .nav-btn { background: var(--card); border: 1px solid var(--border); color: var(--ng); width: 30px; height: 30px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s; }
+  .nav-btn:hover { border-color: var(--ng); }
+  .week-title { font-family: var(--font-mono); font-size: 16px; color: var(--text); }
+  .week-dates { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  /* Session cards */
+  .session-list { display: flex; flex-direction: column; gap: 6px; }
+  .session-card { background: var(--card); border: 1px solid var(--border); border-left: 3px solid transparent; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; transition: border-color 0.15s; }
+  .session-card:not(.rest) { cursor: default; }
+  .session-card.logged { border-left-color: var(--ng); }
+  .session-card.today { border-color: var(--nb); border-left-color: var(--nb); }
+  .session-card.rest { opacity: 0.45; }
+
+  .day-col { min-width: 38px; text-align: center; }
+  .day-name { font-family: var(--font-mono); font-size: 11px; color: var(--nb); font-weight: 700; }
+  .day-date { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .session-body { flex: 1; min-width: 0; }
+  .session-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .session-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .session-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag { font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600; font-family: var(--font-mono); letter-spacing: 0.03em; }
+  .tag-run { background: #0a2010; color: #39ff6a; border: 1px solid #1a4020; }
+  .tag-interval { background: #251800; color: #ff9f1c; border: 1px solid #3a2800; }
+  .tag-strength { background: #051520; color: #00d4ff; border: 1px solid #083050; }
+  .tag-long { background: #150820; color: #cc44ff; border: 1px solid #280f3a; }
+  .tag-rest { background: #141414; color: #555; border: 1px solid #222; }
+
+  .session-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 70px; }
+  .log-btn { font-size: 11px; padding: 5px 11px; background: none; border: 1px solid var(--ng); color: var(--ng); border-radius: 6px; cursor: pointer; font-family: var(--font-mono); white-space: nowrap; transition: background 0.15s; }
+  .log-btn:hover { background: #0d2a15; }
+  .edit-btn { font-size: 10px; padding: 3px 8px; background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 5px; cursor: pointer; font-family: var(--font-mono); }
+  .edit-btn:hover { border-color: var(--muted); color: var(--text); }
+  .stars-display { color: #ff9f1c; font-size: 11px; }
+  .logged-km { font-family: var(--font-mono); font-size: 11px; color: var(--ng); }
+  .log-note { font-size: 10px; color: var(--muted); font-style: italic; margin-top: 4px; }
+
+  /* Stats */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 12px; text-align: center; }
+  .stat-val { font-family: var(--font-mono); font-size: 24px; font-weight: 700; color: var(--ng); }
+  .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .progress-wrap { margin-bottom: 20px; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+  .progress-meta span:last-child { font-family: var(--font-mono); color: var(--ng); }
+  .progress-track { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--ng), var(--nb)); border-radius: 3px; transition: width 0.5s ease; }
+
+  .week-pips { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 20px; }
+  .pip { border-radius: 6px; padding: 8px 4px; text-align: center; border: 1px solid var(--border); transition: all 0.2s; }
+  .pip.done { background: #0a2010; border-color: #1a4020; }
+  .pip.partial { background: #051520; border-color: var(--border2); }
+  .pip .pip-num { font-size: 9px; color: var(--muted); font-family: var(--font-mono); }
+  .pip .pip-icon { font-size: 13px; margin-top: 3px; }
+
+  .type-rows { display: flex; flex-direction: column; gap: 9px; margin-bottom: 20px; }
+  .type-row { display: flex; align-items: center; gap: 10px; }
+  .type-lbl { width: 72px; font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  .type-track { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .type-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .type-cnt { font-size: 11px; color: var(--text); min-width: 18px; text-align: right; font-family: var(--font-mono); }
+
+  .history-list { display: flex; flex-direction: column; gap: 6px; }
+  .hist-row { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+  .hist-title { font-size: 13px; font-weight: 500; }
+  .hist-meta { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
+  .hist-stars { color: #ff9f1c; font-size: 12px; }
+
+  /* Coach */
+  .ask-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .ask-input { flex: 1; background: var(--card2); border: 1px solid var(--border2); border-radius: 8px; padding: 10px 14px; color: var(--text); font-size: 13px; font-family: var(--font-sans); outline: none; }
+  .ask-input:focus { border-color: var(--nb); }
+  .ask-btn { padding: 10px 16px; background: none; border: 1px solid var(--nb); color: var(--nb); border-radius: 8px; cursor: pointer; font-size: 13px; font-family: var(--font-mono); transition: background 0.15s; }
+  .ask-btn:hover { background: #051520; }
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .quick-btn { font-size: 11px; padding: 5px 12px; border-radius: 6px; cursor: pointer; border: 1px solid; font-family: var(--font-mono); background: none; transition: background 0.15s; }
+  .qb-run { color: var(--ng); border-color: #1a4020; }
+  .qb-run:hover { background: #0a2010; }
+  .qb-int { color: #ff9f1c; border-color: #3a2800; }
+  .qb-int:hover { background: #251800; }
+  .qb-blue { color: var(--nb); border-color: #083050; }
+  .qb-blue:hover { background: #051520; }
+  .qb-muted { color: var(--muted); border-color: var(--border); }
+  .qb-muted:hover { background: #1a1a1a; }
+
+  .ai-box { background: var(--card2); border: 1px solid var(--border2); border-radius: 12px; padding: 16px; }
+  .ai-hdr { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .ai-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--nb); }
+  .ai-lbl { font-family: var(--font-mono); font-size: 11px; color: var(--nb); letter-spacing: 0.05em; }
+  .ai-text { font-size: 13px; color: var(--text); line-height: 1.7; white-space: pre-wrap; }
+  .ai-loading { color: var(--muted); font-size: 13px; font-style: italic; }
+
+  /* Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #0f180f; border: 1px solid var(--border); border-radius: 14px; padding: 22px; width: 340px; max-width: calc(100vw - 32px); }
+  .modal-title { font-family: var(--font-mono); font-size: 13px; color: var(--ng); margin-bottom: 16px; line-height: 1.4; }
+  .field-label { font-size: 11px; color: var(--muted); margin-bottom: 5px; margin-top: 13px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
+  .field-input { width: 100%; background: #080d08; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; color: var(--text); font-size: 13px; font-family: var(--font-sans); outline: none; }
+  .field-input:focus { border-color: var(--ng); }
+  textarea.field-input { resize: vertical; min-height: 68px; }
+  .star-row { display: flex; gap: 8px; margin-top: 6px; }
+  .star { font-size: 24px; cursor: pointer; color: #2a2a2a; transition: color 0.1s; user-select: none; }
+  .star.lit { color: #ff9f1c; }
+  .modal-btns { display: flex; gap: 8px; margin-top: 18px; }
+  .btn-save { flex: 1; padding: 10px; background: var(--ng); color: #030; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px; font-family: var(--font-mono); }
+  .btn-cancel { flex: 1; padding: 10px; background: none; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .btn-delete { padding: 10px 14px; background: none; color: #ff4444; border: 1px solid #3a1010; border-radius: 8px; cursor: pointer; font-size: 13px; }
+
+  @media (max-width: 480px) {
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .tab { padding: 10px 12px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <svg class="logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="16" cy="16" r="15" stroke="#39ff6a" stroke-width="1.5"/>
+    <path d="M9 22 L12 10 L16 18 L19 13 L23 22" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <span class="logo-text">RunTrack</span>
+  <span class="header-sub">APR 20 → JUN 15</span>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="showTab('plan',this)">Plano</button>
+  <button class="tab" onclick="showTab('progress',this)">Progresso</button>
+  <button class="tab" onclick="showTab('coach',this)">Coach IA</button>
+</div>
+
+<!-- PLAN TAB -->
+<div id="tab-plan">
+  <div class="week-nav-row">
+    <button class="nav-btn" onclick="changeWeek(-1)">‹</button>
+    <div>
+      <div class="week-title" id="week-label">Semana 1</div>
+      <div class="week-dates" id="week-dates"></div>
+    </div>
+    <button class="nav-btn" onclick="changeWeek(1)">›</button>
+  </div>
+  <div class="session-list" id="session-list"></div>
+</div>
+
+<!-- PROGRESS TAB -->
+<div id="tab-progress" style="display:none;">
+  <div class="section-label">Estatísticas</div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-val" id="s-runs">0</div><div class="stat-lbl">Corridas</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-km">0</div><div class="stat-lbl">km totais</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-str">0</div><div class="stat-lbl">Força</div></div>
+    <div class="stat-card"><div class="stat-val" id="s-streak">0</div><div class="stat-lbl">Seguidos</div></div>
+  </div>
+
+  <div class="section-label">Plano completo</div>
+  <div class="progress-wrap">
+    <div class="progress-meta"><span>Sessões registadas</span><span id="p-pct">0%</span></div>
+    <div class="progress-track"><div class="progress-fill" id="p-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="section-label">Semanas</div>
+  <div class="week-pips" id="week-pips"></div>
+
+  <div class="section-label">Por tipo</div>
+  <div class="type-rows" id="type-rows"></div>
+
+  <div class="section-label" style="margin-top:1rem;">Últimas sessões</div>
+  <div class="history-list" id="history-list"></div>
+</div>
+
+<!-- COACH TAB -->
+<div id="tab-coach" style="display:none;">
+  <div class="section-label">Coach IA</div>
+  <div class="ask-row">
+    <input class="ask-input" id="ai-q" placeholder="Pergunta ao teu coach..." onkeydown="if(event.key==='Enter')doAsk()">
+    <button class="ask-btn" onclick="doAsk()">→</button>
+  </div>
+  <div class="quick-btns">
+    <button class="quick-btn qb-run" onclick="doAsk('Como estou a progredir no plano?')">Meu progresso</button>
+    <button class="quick-btn qb-int" onclick="doAsk('Analisa os meus ritmos e dá dicas')">Analisar ritmos</button>
+    <button class="quick-btn qb-blue" onclick="doAsk('O que devo focar esta semana?')">Foco da semana</button>
+    <button class="quick-btn qb-muted" onclick="doAsk('Estou com dores nas pernas, devo treinar?')">Dores / recuperação</button>
+  </div>
+  <div class="ai-box">
+    <div class="ai-hdr"><div class="ai-dot"></div><div class="ai-lbl">Coach IA</div></div>
+    <div class="ai-text" id="ai-out">Olá! Estou pronto para te ajudar. Regista os teus treinos e depois faz-me perguntas sobre o teu progresso, ritmos ou recuperação!</div>
+  </div>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Registar treino</div>
+    <div class="field-label">Distância (km)</div>
+    <input class="field-input" type="number" id="f-km" placeholder="Ex: 10.2" step="0.1" min="0">
+    <div class="field-label">Ritmo médio (min/km)</div>
+    <input class="field-input" type="text" id="f-pace" placeholder="Ex: 5:30">
+    <div class="field-label">Duração (min)</div>
+    <input class="field-input" type="number" id="f-dur" placeholder="Ex: 55">
+    <div class="field-label">Avaliação</div>
+    <div class="star-row" id="star-row">
+      <span class="star" onclick="setStar(1)">★</span>
+      <span class="star" onclick="setStar(2)">★</span>
+      <span class="star" onclick="setStar(3)">★</span>
+      <span class="star" onclick="setStar(4)">★</span>
+      <span class="star" onclick="setStar(5)">★</span>
+    </div>
+    <div class="field-label">Notas</div>
+    <textarea class="field-input" id="f-notes" placeholder="Como correu? Dores? Condições..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-delete" id="btn-delete" style="display:none;" onclick="deleteLog()">Apagar</button>
+      <button class="btn-save" onclick="saveLog()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const PLAN_START = new Date('2025-04-20T00:00:00');
+const MONTHS = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+
+const PLAN = [
+  [ // Week 1
+    {day:'Seg',type:'run+strength',title:'4 km fácil (5:45–6:00)',sub:'+ vídeo core (10–15 min)',tags:['run','strength'],km:4},
+    {day:'Ter',type:'interval',title:'Intervalos: 6×400m @ 4:35/km',sub:'Recuperação 1:30 entre reps',tags:['interval'],km:3.5},
+    {day:'Qua',type:'run+strength',title:'4 km fácil',sub:'+ vídeo pernas/glúteos (20 min)',tags:['run','strength'],km:4},
+    {day:'Qui',type:'run',title:'20 min @ 5:00/km',sub:'Total ~7 km',tags:['run'],km:7},
+    {day:'Sex',type:'run+strength',title:'5 km leve',sub:'+ full body (15–20 min) + alongamentos',tags:['run','strength'],km:5},
+    {day:'Sáb',type:'long',title:'10 km fácil',sub:'Ritmo confortável',tags:['long','run'],km:10},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 2
+    {day:'Seg',type:'run+strength',title:'6–7 km fácil',sub:'+ core',tags:['run','strength'],km:6.5},
+    {day:'Ter',type:'interval',title:'6×400m @ 4:30–4:35',sub:'Recuperação 1:30 entre reps',tags:['interval'],km:3.5},
+    {day:'Qua',type:'run+strength',title:'6 km fácil',sub:'+ pernas/glúteos',tags:['run','strength'],km:6},
+    {day:'Qui',type:'run',title:'22 min @ 5:00/km',sub:'Total ~7.5 km',tags:['run'],km:7.5},
+    {day:'Sex',type:'run+strength',title:'5–6 km fácil',sub:'+ full body + mobilidade',tags:['run','strength'],km:5.5},
+    {day:'Sáb',type:'long',title:'11–12 km fácil',sub:'Ritmo confortável',tags:['long','run'],km:11.5},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 3
+    {day:'Seg',type:'run+strength',title:'7 km fácil',sub:'+ core',tags:['run','strength'],km:7},
+    {day:'Ter',type:'interval',title:'5×800m @ 4:40/km',sub:'Recuperação 2 min entre reps',tags:['interval'],km:5},
+    {day:'Qua',type:'run+strength',title:'6–7 km fácil',sub:'+ pernas',tags:['run','strength'],km:6.5},
+    {day:'Qui',type:'run',title:'25 min @ 4:55/km',sub:'Total ~8 km',tags:['run'],km:8},
+    {day:'Sex',type:'run+strength',title:'5 km leve',sub:'+ full body',tags:['run','strength'],km:5},
+    {day:'Sáb',type:'long',title:'13 km (últimos 2 km a 5:10)',sub:'Ligeiramente progressivo',tags:['long','run'],km:13},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 4
+    {day:'Seg',type:'run+strength',title:'7 km fácil',sub:'+ core',tags:['run','strength'],km:7},
+    {day:'Ter',type:'interval',title:'5×800m @ 4:35–4:40',sub:'Recuperação 2 min entre reps',tags:['interval'],km:5},
+    {day:'Qua',type:'run+strength',title:'6–7 km fácil',sub:'+ pernas',tags:['run','strength'],km:6.5},
+    {day:'Qui',type:'run',title:'25–28 min @ 4:55',sub:'Total ~8.5 km',tags:['run'],km:8.5},
+    {day:'Sex',type:'run+strength',title:'5–6 km fácil',sub:'+ full body + mobilidade',tags:['run','strength'],km:5.5},
+    {day:'Sáb',type:'long',title:'14–15 km fácil',sub:'Ritmo confortável',tags:['long','run'],km:14.5},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 5
+    {day:'Seg',type:'run+strength',title:'7–8 km fácil',sub:'+ core',tags:['run','strength'],km:7.5},
+    {day:'Ter',type:'interval',title:'4×1 km @ 4:40/km',sub:'Recuperação 2 min entre reps',tags:['interval'],km:5},
+    {day:'Qua',type:'run+strength',title:'7 km fácil',sub:'+ pernas',tags:['run','strength'],km:7},
+    {day:'Qui',type:'run',title:'30 min @ 4:50/km',sub:'Total ~9.5 km',tags:['run'],km:9.5},
+    {day:'Sex',type:'run+strength',title:'5–6 km fácil',sub:'+ full body',tags:['run','strength'],km:5.5},
+    {day:'Sáb',type:'long',title:'15–16 km progressivo',sub:'Aumenta ritmo nos últimos km',tags:['long','run'],km:15.5},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 6
+    {day:'Seg',type:'run+strength',title:'8 km fácil',sub:'+ core',tags:['run','strength'],km:8},
+    {day:'Ter',type:'interval',title:'4×1 km @ 4:35–4:40',sub:'Recuperação 2 min entre reps',tags:['interval'],km:5},
+    {day:'Qua',type:'run+strength',title:'7 km fácil',sub:'+ pernas',tags:['run','strength'],km:7},
+    {day:'Qui',type:'run',title:'30–32 min @ 4:50',sub:'Total ~10 km',tags:['run'],km:10},
+    {day:'Sex',type:'run+strength',title:'6 km leve',sub:'+ full body',tags:['run','strength'],km:6},
+    {day:'Sáb',type:'long',title:'16–17 km',sub:'Ritmo confortável',tags:['long','run'],km:16.5},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 7
+    {day:'Seg',type:'run+strength',title:'8 km fácil',sub:'+ core',tags:['run','strength'],km:8},
+    {day:'Ter',type:'interval',title:'6×1 km @ 4:35',sub:'Recuperação 2 min entre reps',tags:['interval'],km:7},
+    {day:'Qua',type:'run+strength',title:'7 km fácil',sub:'+ pernas',tags:['run','strength'],km:7},
+    {day:'Qui',type:'run',title:'35 min @ 4:45/km',sub:'Total ~11 km',tags:['run'],km:11},
+    {day:'Sex',type:'run+strength',title:'5–6 km fácil',sub:'+ full body',tags:['run','strength'],km:5.5},
+    {day:'Sáb',type:'long',title:'16–18 km (últimos 4 km a 5:00)',sub:'Progressivo exigente',tags:['long','run'],km:17},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+  [ // Week 8
+    {day:'Seg',type:'run+strength',title:'6 km fácil',sub:'+ core leve',tags:['run','strength'],km:6},
+    {day:'Ter',type:'interval',title:'4×800m @ 4:30',sub:'Semana de recuperação',tags:['interval'],km:4},
+    {day:'Qua',type:'run+strength',title:'5–6 km fácil',sub:'+ pernas leve',tags:['run','strength'],km:5.5},
+    {day:'Qui',type:'run',title:'20 min @ 4:50',sub:'Total ~6.5 km',tags:['run'],km:6.5},
+    {day:'Sex',type:'run+strength',title:'5 km fácil',sub:'+ mobilidade',tags:['run','strength'],km:5},
+    {day:'Sáb',type:'long',title:'12 km fácil',sub:'Terminar forte! 🎉',tags:['long','run'],km:12},
+    {day:'Dom',type:'rest',title:'Descanso',sub:'',tags:['rest'],km:0},
+  ],
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let currentWeek = 0;
+let logs = JSON.parse(localStorage.getItem('runtrack_logs') || '{}');
+let pendingKey = null;
+let pendingRating = 0;
+let isEditing = false;
+
+function saveLogs() { localStorage.setItem('runtrack_logs', JSON.stringify(logs)); }
+
+// ── DATE HELPERS ──────────────────────────────────────────────────────────────
+function sessionDate(week, day) {
+  const d = new Date(PLAN_START);
+  d.setDate(d.getDate() + week * 7 + day);
+  return d;
+}
+function fmtDate(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+function isToday(d) {
+  const n = new Date();
+  return d.getDate() === n.getDate() && d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear();
+}
+function logKey(w, d) { return `w${w}d${d}`; }
+
+// ── RENDER PLAN ───────────────────────────────────────────────────────────────
+function renderPlan() {
+  document.getElementById('week-label').textContent = 'Semana ' + (currentWeek + 1);
+  const mon = sessionDate(currentWeek, 0), sun = sessionDate(currentWeek, 6);
+  document.getElementById('week-dates').textContent = fmtDate(mon) + ' – ' + fmtDate(sun);
+
+  const list = document.getElementById('session-list');
+  list.innerHTML = '';
+
+  PLAN[currentWeek].forEach((s, i) => {
+    const date = sessionDate(currentWeek, i);
+    const key = logKey(currentWeek, i);
+    const log = logs[key];
+    const today = isToday(date);
+
+    const card = document.createElement('div');
+    card.className = 'session-card' + (s.type === 'rest' ? ' rest' : '') + (log ? ' logged' : '') + (today ? ' today' : '');
+
+    const tagsHtml = s.tags.map(t => {
+      const cls = t === 'interval' ? 'tag-interval' : t === 'strength' ? 'tag-strength' : t === 'long' ? 'tag-long' : t === 'rest' ? 'tag-rest' : 'tag-run';
+      return `<span class="tag ${cls}">${t}</span>`;
+    }).join('');
+
+    let rightHtml = '';
+    if (s.type !== 'rest') {
+      if (log) {
+        const stars = '★'.repeat(log.rating || 0) + '☆'.repeat(5 - (log.rating || 0));
+        rightHtml = `<div class="session-right">
+          <div class="stars-display">${stars}</div>
+          ${log.km ? `<div class="logged-km">${parseFloat(log.km).toFixed(1)} km</div>` : ''}
+          <button class="edit-btn" onclick="openModal(${currentWeek},${i},true,event)">editar</button>
+        </div>`;
+      } else {
+        rightHtml = `<div class="session-right"><button class="log-btn" onclick="openModal(${currentWeek},${i},false,event)">Registar</button></div>`;
+      }
+    }
+
+    card.innerHTML = `
+      <div class="day-col">
+        <div class="day-name">${s.day}</div>
+        <div class="day-date">${fmtDate(date)}</div>
+      </div>
+      <div class="session-body">
+        <div class="session-title">${s.title}</div>
+        ${s.sub ? `<div class="session-sub">${s.sub}</div>` : ''}
+        <div class="session-tags">${tagsHtml}</div>
+        ${log && log.notes ? `<div class="log-note">"${log.notes}"</div>` : ''}
+      </div>
+      ${rightHtml}
+    `;
+    list.appendChild(card);
+  });
+}
+
+function changeWeek(d) {
+  currentWeek = Math.max(0, Math.min(7, currentWeek + d));
+  renderPlan();
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────────────────
+function openModal(week, day, editing, e) {
+  e && e.stopPropagation();
+  pendingKey = logKey(week, day);
+  isEditing = editing;
+  pendingRating = 0;
+
+  const s = PLAN[week][day];
+  document.getElementById('modal-title').textContent = s.day + ' · ' + s.title;
+  document.getElementById('btn-delete').style.display = editing ? 'block' : 'none';
+
+  const existing = editing && logs[pendingKey];
+  document.getElementById('f-km').value = existing ? existing.km || '' : '';
+  document.getElementById('f-pace').value = existing ? existing.pace || '' : '';
+  document.getElementById('f-dur').value = existing ? existing.duration || '' : '';
+  document.getElementById('f-notes').value = existing ? existing.notes || '' : '';
+  setStar(existing ? (existing.rating || 0) : 0);
+
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  pendingKey = null;
+}
+
+function setStar(n) {
+  pendingRating = n;
+  document.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('lit', i < n));
+}
+
+function saveLog() {
+  if (!pendingKey) return;
+  const km = parseFloat(document.getElementById('f-km').value) || null;
+  const pace = document.getElementById('f-pace').value.trim();
+  const duration = parseInt(document.getElementById('f-dur').value) || null;
+  const notes = document.getElementById('f-notes').value.trim();
+
+  logs[pendingKey] = { km, pace, duration, notes, rating: pendingRating, savedAt: new Date().toISOString() };
+  saveLogs();
+  closeModal();
+  renderPlan();
+  renderProgress();
+}
+
+function deleteLog() {
+  if (!pendingKey) return;
+  delete logs[pendingKey];
+  saveLogs();
+  closeModal();
+  renderPlan();
+  renderProgress();
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────────
+function renderProgress() {
+  const entries = Object.entries(logs).map(([k, v]) => {
+    const m = k.match(/w(\d)d(\d)/);
+    return m ? { ...v, week: +m[1], day: +m[2] } : null;
+  }).filter(Boolean);
+
+  const runs = entries.filter(e => PLAN[e.week][e.day].type !== 'rest');
+  const strengthSessions = entries.filter(e => PLAN[e.week][e.day].tags.includes('strength'));
+  const totalKm = runs.reduce((s, e) => s + (e.km || PLAN[e.week][e.day].km), 0);
+
+  document.getElementById('s-runs').textContent = runs.length;
+  document.getElementById('s-km').textContent = totalKm.toFixed(1);
+  document.getElementById('s-str').textContent = strengthSessions.length;
+
+  // streak — simplified: count consecutive days backwards with logged sessions
+  let streak = 0;
+  const today = new Date();
+  outer: for (let offset = 0; offset < 56; offset++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - offset);
+    const diff = Math.floor((d - PLAN_START) / 86400000);
+    if (diff < 0 || diff >= 56) break;
+    const w = Math.floor(diff / 7), di = diff % 7;
+    const s = PLAN[w] && PLAN[w][di];
+    if (!s) break;
+    if (s.type === 'rest') continue;
+    if (logs[logKey(w, di)]) { streak++; } else break;
+  }
+  document.getElementById('s-streak').textContent = streak;
+
+  const totalSessions = 48; // 6 non-rest per week × 8 weeks
+  const pct = Math.round((runs.length / totalSessions) * 100);
+  document.getElementById('p-pct').textContent = pct + '%';
+  document.getElementById('p-fill').style.width = pct + '%';
+
+  // week pips
+  const pips = document.getElementById('week-pips');
+  pips.innerHTML = '';
+  for (let w = 0; w < 8; w++) {
+    const total = 6, done = [0,1,2,3,4,5].filter(d => logs[logKey(w,d)]).length;
+    const cls = done === total ? 'pip done' : done > 0 ? 'pip partial' : 'pip';
+    const icon = done === total ? '✓' : done > 0 ? done : '–';
+    const color = done === total ? '#39ff6a' : done > 0 ? '#00d4ff' : '#2a2a2a';
+    pips.innerHTML += `<div class="${cls}"><div class="pip-num">S${w+1}</div><div class="pip-icon" style="color:${color}">${icon}</div></div>`;
+  }
+
+  // type breakdown
+  const types = [
+    { lbl: 'Corrida', key: 'run', color: '#39ff6a', max: 24 },
+    { lbl: 'Intervalos', key: 'interval', color: '#ff9f1c', max: 8 },
+    { lbl: 'Força', key: 'strength', color: '#00d4ff', max: 16 },
+    { lbl: 'Long run', key: 'long', color: '#cc44ff', max: 8 },
+  ];
+  const rows = document.getElementById('type-rows');
+  rows.innerHTML = '';
+  types.forEach(t => {
+    const count = entries.filter(e => PLAN[e.week][e.day].tags.includes(t.key)).length;
+    const w = Math.min(100, Math.round((count / t.max) * 100));
+    rows.innerHTML += `<div class="type-row"><div class="type-lbl">${t.lbl}</div><div class="type-track"><div class="type-fill" style="width:${w}%;background:${t.color}"></div></div><div class="type-cnt">${count}</div></div>`;
+  });
+
+  // history
+  const hist = document.getElementById('history-list');
+  const sorted = [...entries].sort((a, b) => new Date(b.savedAt || 0) - new Date(a.savedAt || 0)).slice(0, 10);
+  if (!sorted.length) {
+    hist.innerHTML = '<div style="color:var(--muted);font-size:13px;">Ainda sem treinos registados. Vai lá registar! 🏃</div>';
+    return;
+  }
+  hist.innerHTML = sorted.map(e => {
+    const s = PLAN[e.week][e.day];
+    const stars = e.rating ? '★'.repeat(e.rating) : '';
+    return `<div class="hist-row">
+      <div>
+        <div class="hist-title">${s.title}</div>
+        <div class="hist-meta">S${e.week+1} · ${s.day}${e.km ? ' · ' + parseFloat(e.km).toFixed(1) + ' km' : ''}${e.pace ? ' · ' + e.pace + '/km' : ''}</div>
+      </div>
+      <div class="hist-stars">${stars}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── COACH AI ──────────────────────────────────────────────────────────────────
+function buildContext() {
+  const entries = Object.entries(logs).map(([k, v]) => {
+    const m = k.match(/w(\d)d(\d)/);
+    return m ? { ...v, week: +m[1], day: +m[2] } : null;
+  }).filter(Boolean);
+
+  if (!entries.length) return 'O atleta ainda não registou nenhum treino.';
+
+  const totalKm = entries.reduce((s, e) => s + (e.km || 0), 0);
+  const ratedEntries = entries.filter(e => e.rating);
+  const avgRating = ratedEntries.length ? (ratedEntries.reduce((s,e) => s+(e.rating||0),0)/ratedEntries.length).toFixed(1) : 'N/D';
+
+  const details = entries.map(e => {
+    const s = PLAN[e.week][e.day];
+    return `- S${e.week+1} ${s.day}: ${s.title} → ${e.km ? e.km+'km' : 'km N/D'}, ritmo: ${e.pace||'N/D'}, duração: ${e.duration||'N/D'} min, avaliação: ${e.rating||'N/D'}/5${e.notes ? ', notas: '+e.notes : ''}`;
+  }).join('\n');
+
+  return `Plano de 8 semanas (20 abr – 15 jun 2025). Foco: melhorar corrida, intervalos progressivos, complementar com força.
+Sessões registadas: ${entries.length} | km totais: ${totalKm.toFixed(1)} | avaliação média: ${avgRating}/5
+Detalhes:\n${details}`;
+}
+
+async function doAsk(q) {
+  const question = q || document.getElementById('ai-q').value.trim();
+  if (!question) return;
+  document.getElementById('ai-q').value = '';
+  document.getElementById('ai-out').innerHTML = '<span class="ai-loading">A analisar os teus treinos...</span>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `És um coach de corrida experiente que fala em português de Portugal. Analisas os dados de treino do atleta e dás conselhos práticos, motivadores e baseados em evidências. Sê conciso mas útil. Contexto do atleta:\n\n${buildContext()}`,
+        messages: [{ role: 'user', content: question }]
+      })
+    });
+    const data = await res.json();
+    const txt = data.content?.map(b => b.text || '').join('') || 'Erro na resposta.';
+    document.getElementById('ai-out').textContent = txt;
+  } catch (err) {
+    document.getElementById('ai-out').textContent = 'Erro de ligação. Certifica-te que o ficheiro está a correr com uma API key válida.';
+  }
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function showTab(name, btn) {
+  ['plan','progress','coach'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (name === 'progress') renderProgress();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+// Auto-navigate to current week
+const today = new Date();
+const daysSinceStart = Math.floor((today - PLAN_START) / 86400000);
+if (daysSinceStart >= 0 && daysSinceStart < 56) {
+  currentWeek = Math.floor(daysSinceStart / 7);
+}
+
+renderPlan();
+renderProgress();
+</script>
+</body>
+</html>
